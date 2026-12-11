@@ -3,7 +3,10 @@
 --     createdb ledger
 --     psql ledger -f schema.sql -f load_postgres.sql
 --
--- Unverified: see the note in README. If you run it and it works, or does
+-- The DDL and queries are grammar-verified against PostgreSQL by
+-- tests/test_postgres_compat.py, and CSV column order is asserted to match
+-- the schema so an un-listed \copy cannot misalign. This loader itself has
+-- not been run against a live server. If you run it and it works, or does
 -- not, that is worth a line in an issue.
 \copy company          FROM 'data/company.csv'          CSV HEADER NULL ''
 \copy source           FROM 'data/source.csv'           CSV HEADER NULL ''

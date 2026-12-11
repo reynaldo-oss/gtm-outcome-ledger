@@ -1,2 +1,3 @@
 -r requirements.txt
 pytest>=8.0
+pglast>=7        # real PostgreSQL grammar, for tests/test_postgres_compat.py

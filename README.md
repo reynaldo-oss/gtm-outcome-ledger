@@ -12,7 +12,7 @@ record there, 41 had no corresponding CRM entry.
 ```bash
 pip install -r requirements-dev.txt
 make query     # seed, build, and run all ten queries
-make test      # 65 known-answer and invariant tests, offline, ~1s
+make test      # 99 tests: 65 known-answer/invariant + 34 postgres compat, offline, ~1s
 ```
 
 ## The data is synthetic, and that is the point
@@ -107,9 +107,22 @@ The DDL and all ten queries are written to the common subset of DuckDB and
 PostgreSQL 14+: no vendor types, no `SERIAL`, every subquery in `FROM`
 aliased, every `ROUND` cast to `NUMERIC` first.
 
-**Verified on DuckDB only.** No Postgres was available on the machine where
-this was built, so `load_postgres.sql` ships unexercised and the compatibility
-claim is reasoned, not tested. Treat it accordingly.
+**Executed on DuckDB. Grammar-verified against PostgreSQL.**
+`tests/test_postgres_compat.py` parses `schema.sql` and all ten queries with
+libpg_query (via `pglast`), which is the parser PostgreSQL itself uses, and
+asserts the two divergences a parser cannot see:
+
+- `round(double precision, integer)` has no PostgreSQL overload, so every
+  `ROUND` with a precision argument must `CAST(... AS NUMERIC)` first.
+- `integer / integer` truncates in PostgreSQL and does not in DuckDB. An
+  enclosing `CAST` does not save it, because the division happens first. The
+  check is depth-aware and schema-aware for that reason.
+
+Those checks are mutation-tested: injecting each violation makes them fail.
+
+**What is still untested:** nothing here has run against a live server, so
+`load_postgres.sql` remains unexercised. Syntax and the known type traps are
+covered; execution, `\copy` behaviour and performance are not.
 
 ## Files
 
@@ -118,6 +131,6 @@ schema.sql           13 tables, documented inline
 seed.py              deterministic generator (SEED=7)
 build.py             loads CSVs into DuckDB; --query N to run one
 queries/             the ten queries
-tests/               65 tests
-load_postgres.sql    \copy loader, unverified
+tests/               99 tests (65 model + 34 postgres compatibility)
+load_postgres.sql    \copy loader, not yet run against a server
 ```
